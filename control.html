@@ -1,0 +1,517 @@
+<!-- Chosen Palette: Warm Neutral (Amber/Stone) -->
+<!-- Application Structure Plan: Bu SPA, kitabın 11 bölümünü 6 ana tematik iş akışına ('Giriş', 'Modelleme', 'Analiz', 'Klasik Tasarım', 'Modern Tasarım', 'Dijital & İleri Konular') ayıran dikey bir akış kullanır. Önceki özetin aksine, bu sürüm 'her sayfadan bir şey alma' hedefine odaklanır. 'Modelleme' bölümü artık farklı fiziksel sistemler (Elektriksel, Mekanik, Termal vb.) için denklemleri gösteren sekmelere sahiptir. 'Analiz' bölümü, interaktif sönümleme grafiğine ek olarak Routh-Hurwitz ve Kalıcı Durum Hatası (Sistem Tipi) gibi temel metodolojileri detaylandırır. 'Klasik Tasarım' ve 'Modern Tasarım' bölümleri, ilgili tüm alt bölümleri (Kök-Yer, Frekans Tepkisi, Durum-Uzayı, Gözlemciler) kapsayan, kendi içlerinde sekmeli dev bölümlerdir. Bu yapı, kitabın zenginliğini ve derinliğini yansıtarak kullanıcının hem genel akışı görmesine hem de her bir metodolojinin kritik detaylarına inmesine olanak tanır. -->
+<!-- Visualization & Content Choices: 
+- Geri Besleme Döngüsü (Giriş - Böl. 1): Hedef: Bilgilendirme. Yöntem: HTML/Tailwind diyagramı. Etkileşim: Hover. Gerekçe: Temel konsepti görselleştirir.
+- Modelleme Yöntemleri (Böl. 1): Hedef: Organize Etme/Bilgilendirme. Yöntem: HTML/Tailwind sekmeleri (Elektriksel, Mekanik vb.). Gerekçe: Kitaptaki çeşitli modelleme denklemlerini (v=L(di/dt), F=kx) yönetilebilir, keşfedilebilir bir arayüzde sunar.
+- Temsil Yöntemleri (Böl. 1): Hedef: Karşılaştırma. Yöntem: Metin ve denklem blokları (TF, Blok Diyagram, Mason Formülü). Gerekçe: Bölüm 1'in temel matematiksel araçlarını detaylandırır.
+- 2. Derece Sistem Tepkileri (Böl. 2): Hedef: Karşılaştırma/İnteraktif Keşif. Yöntem: Chart.js Çizgi Grafiği. Etkileşim: JS düğmeleri (Az, Kritik, Aşırı Sönümlü). Gerekçe: Zeta (ζ) kavramını interaktif olarak öğretir; bu, kitabın merkezi bir parçasıdır.
+- Routh-Hurwitz & Kalıcı Hata (Böl. 2-3): Hedef: Bilgilendirme. Yöntem: Metin ve HTML tabloları. Gerekçe: Bu temel analiz tekniklerini sadece listelemez, *nasıl* çalıştıklarını da açıklar.
+- Klasik Tasarım (Böl. 4-7): Hedef: Organize Etme. Yöntem: İki seviyeli sekmeler. Ana Sekme: Klasik. Alt Sekmeler: 'Kök-Yer Eğrisi' ve 'Frekans Tepkisi'. Gerekçe: Kitabın 4 bölümünü iki ana metodolojiye ayırır. Her sekme, ilgili metodolojinin hem 'Analiz' (Böl. 4, 6) hem de 'Tasarım' (Böl. 5, 7) kısımlarını ve (PI/PD/PID/Lag/Lead) kompansatörlerini detaylandırır.
+- Modern Tasarım (Böl. 8-10): Hedef: Organize Etme. Yöntem: İki seviyeli sekmeler. Ana Sekme: Modern. Alt Sekmeler: 'Analiz (Böl. 8)', 'Tasarım (Böl. 9)', 'İleri (Böl. 10)'. Gerekçe: Durum-uzayı yaklaşımının (Ax+Bu, Kontrol edilebilirlik, Kutup Yerleştirme, LQR, Kalman) tüm akışını detaylıca sunar.
+- Dijital Kontrol (Böl. 11): Hedef: Bilgilendirme. Yöntem: Metin blokları. Gerekçe: Z-Dönüşümü ve Örnekleme gibi dijital uygulamaların temellerini açıklar.
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsamlı Kontrol Sistemleri Rehberi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px; 
+            }
+        }
+        .tab-button.active {
+            border-color: #d97706; /* amber-600 */
+            color: #b45309; /* amber-700 */
+            font-weight: 600;
+        }
+        .tab-button {
+            border-bottom-width: 4px;
+            padding-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+        .sub-tab-button.active {
+            background-color: #fffbeb; /* amber-50 */
+            color: #b45309; /* amber-700 */
+            font-weight: 600;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'amber': {
+                            50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d',
+                            400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309',
+                            800: '#92400e', 900: '#78350f',
+                        },
+                        'stone': {
+                            50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1',
+                            400: '#a8a29e', 500: '#78716c', 600: '#57534e', 700: '#44403c',
+                            800: '#292524', 900: '#1c1917',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Consolas', 'Monaco', 'monospace']
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+<body class="bg-stone-100 text-stone-800 font-sans leading-relaxed">
+
+    <header class="sticky top-0 z-50 bg-white shadow-lg w-full">
+        <nav class="container mx-auto max-w-6xl px-4">
+            <ul class="flex justify-center items-center space-x-2 sm:space-x-4 py-4 overflow-x-auto whitespace-nowrap">
+                <li><button onclick="scrollToSection('giris')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Giriş</button></li>
+                <li><button onclick="scrollToSection('modelleme')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Modelleme</button></li>
+                <li><button onclick="scrollToSection('analiz')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Zaman Alanı Analizi</button></li>
+                <li><button onclick="scrollToSection('tasarim-klasik')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Klasik Tasarım</button></li>
+                <li><button onclick="scrollToSection('tasarim-modern')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Modern Tasarım</button></li>
+                <li><button onclick="scrollToSection('dijital')" class="text-xs sm:text-base font-medium text-stone-600 hover:text-amber-700 transition duration-300 px-2 py-1">Dijital & İleri Konular</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container mx-auto max-w-5xl p-4 sm:p-8">
+
+        <h1 class="text-3xl sm:text-4xl font-bold text-center text-amber-800 mb-6">
+            Kapsamlı Kontrol Sistemleri Tasarım Rehberi
+        </h1>
+        <p class="text-xl text-center text-stone-700 mb-12">
+            "Design of Feedback Control Systems" (4. Baskı) kitabının detaylı bölüm analizleri ve interaktif keşif aracı.
+        </p>
+
+        <section id="giris" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Giriş: Geri Besleme Kavramları (Bölüm 1)</h2>
+            <p class="text-lg text-stone-700 mb-6">
+                Kontrol mühendisliğinin temeli, bir sistemin (process/plant) davranışını istenen bir referansa uydurmaktır.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold text-stone-800 mb-3">Açık Döngü (Open-Loop)</h3>
+                    <p class="text-stone-700 mb-4">Çıktıyı ölçmez. Sadece girişe göre hareket eder. Bozuculara (disturbances) ve sistem değişikliklerine karşı çok hassastır.</p>
+                    <div class="w-full p-4 bg-stone-50 rounded-lg border border-stone-200 flex items-center justify-around">
+                        <span class="font-semibold text-stone-700">Giriş →</span>
+                        <div class="p-3 bg-stone-100 rounded shadow-md text-stone-800">Kontrolcü</div>
+                        <span class="font-semibold text-stone-700">→</span>
+                        <div class="p-3 bg-stone-100 rounded shadow-md text-stone-800">Sistem</div>
+                        <span class="font-semibold text-stone-700">→ Çıktı</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold text-stone-800 mb-3">Kapalı Döngü (Geri Besleme)</h3>
+                    <p class="text-stone-700 mb-4">Çıktıyı bir sensörle ölçer, referansla karşılaştırır ve "hata" sinyalini kullanarak sistemi düzeltir.</p>
+                    <div class="w-full p-4 bg-amber-50 rounded-lg border border-amber-200">
+                        <div class="flex items-center justify-center space-x-2">
+                            <span class="font-semibold text-amber-900">Ref →</span>
+                            <div class="w-8 h-8 bg-white border-2 border-stone-300 rounded-full flex items-center justify-center text-2xl font-bold text-stone-600 shadow-inner">⊕</div>
+                            <span class="font-semibold text-amber-900">→</span>
+                            <div class="p-2 bg-stone-100 rounded shadow-md text-stone-800">Kontrolcü</div>
+                            <span class="font-semibold text-amber-900">→</span>
+                            <div class="p-2 bg-stone-100 rounded shadow-md text-stone-800">Sistem</div>
+                            <span class="font-semibold text-amber-900">→ Çıktı</span>
+                        </div>
+                        <div class="flex justify-center mt-4">
+                            <div class="border-l-2 border-b-2 border-r-2 border-stone-400 w-3/4 h-8 rounded-b-lg"></div>
+                        </div>
+                        <div class="flex justify-center">
+                            <span class="font-bold text-stone-400">↑</span>
+                        </div>
+                        <div class="flex justify-center">
+                            <div class="p-2 bg-stone-100 rounded shadow-md text-stone-800 text-sm">Sensör / Geri Besleme</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <h3 class="text-xl font-semibold text-stone-800 mt-8 mb-3">Geri Beslemenin Faydaları:</h3>
+            <ul class="list-disc list-inside space-y-2 text-stone-700">
+                <li>**Doğruluk:** Kalıcı durum hatasını azaltır.</li>
+                <li>**Hassasiyet Azalması:** Sistem parametrelerindeki (yaşlanma, sıcaklık vb.) değişikliklere karşı duyarlılığı azaltır.</li>
+                <li>**Bozucu Bastırma:** Dış etkilerin (yük, rüzgar vb.) çıktı üzerindeki etkisini azaltır.</li>
+                <li>**Hız ve Kararlılık:** Sistemin tepki hızını ve kararlılığını aktif olarak değiştirebilmemizi sağlar (örn. kararsız bir roketi stabilize etmek).</li>
+            </ul>
+        </section>
+
+        <section id="modelleme" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Bölüm 1 (Devam): Matematiksel Modelleme</h2>
+            <p class="text-lg text-stone-700 mb-8">
+                Sistemleri analiz etmek için onları diferansiyel denklemlerle ifade ederiz. Kitap, çeşitli fiziksel alanlardaki sistemlerin nasıl modelleneceğini detaylandırır.
+            </p>
+            <div class="mb-6">
+                <nav class="flex -mb-px space-x-4 border-b border-stone-300">
+                    <button data-target="tab-el" class="tab-button-model text-base sm:text-lg font-medium py-2 border-b-4 active border-amber-600 text-amber-700 px-2 sm:px-4">Elektriksel</button>
+                    <button data-target="tab-mek" class="tab-button-model text-base sm:text-lg font-medium py-2 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">Mekanik</button>
+                    <button data-target="tab-em" class="tab-button-model text-base sm:text-lg font-medium py-2 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">Elektromekanik</button>
+                    <button data-target="tab-diger" class="tab-button-model text-base sm:text-lg font-medium py-2 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">Diğerleri</button>
+                </nav>
+            </div>
+
+            <div id="tab-el" class="tab-content-model space-y-4">
+                <h3 class="text-xl font-semibold text-stone-800">Elektriksel Sistemler (Mesh & Node Analizi)</h3>
+                <p>Kirchhoff'un Voltaj (KVL) ve Akım (KCL) yasaları temel alınır. Laplace domeninde empedanslar kullanılır:</p>
+                <ul class="list-none space-y-2 font-mono text-stone-700">
+                    <li class="p-2 bg-stone-50 rounded">Direnç (R): $V(s) = R \cdot I(s)$</li>
+                    <li class="p-2 bg-stone-50 rounded">İndüktör (L): $V(s) = (sL) \cdot I(s)$</li>
+                    <li class="p-2 bg-stone-50 rounded">Kapasitör (C): $V(s) = (1/sC) \cdot I(s)$</li>
+                </ul>
+                <p>Op-Amp devreleri (eviren, evirmeyen, toplayan, integral alan) de ideal op-amp kurallarıyla (sanal kısa devre) modellenir.</p>
+            </div>
+            <div id="tab-mek" class="tab-content-model space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">Mekanik Sistemler (Newton Yasaları)</h3>
+                <p>Serbest cisim diyagramları ve Newton'un 2. Yasası ($\sum F = ma$ veya $\sum \tau = J\alpha$) temel alınır.</p>
+                <ul class="list-none space-y-2 font-mono text-stone-700">
+                    <li class="p-2 bg-stone-50 rounded">Kütle (M): $F(s) = (s^2M) \cdot X(s)$ (Dönel: Atalet J)</li>
+                    <li class="p-2 bg-stone-50 rounded">Damper (B): $F(s) = (sB) \cdot X(s)$ (Viskoz sürtünme)</li>
+                    <li class="p-2 bg-stone-50 rounded">Yay (K): $F(s) = K \cdot X(s)$</li>
+                </ul>
+            </div>
+            <div id="tab-em" class="tab-content-model space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">Elektromekanik Sistemler (örn. DC Motor)</h3>
+                <p>Elektriksel ve mekanik denklemler birbirine bağlanır:</p>
+                <ul class="list-none space-y-2 text-stone-700">
+                    <li class="p-2 bg-stone-50 rounded">Armatür Devresi (Elektriksel): $V_a(s) = (R_a + sL_a)I_a(s) + V_b(s)$</li>
+                    <li class="p-2 bg-stone-50 rounded">Geri EMK (Bağlantı): $V_b(s) = K_b \cdot \omega(s) = K_b \cdot s\Theta(s)$</li>
+                    <li class="p-2 bg-stone-50 rounded">Motor Torku (Bağlantı): $T_m(s) = K_T \cdot I_a(s)$</li>
+                    <li class="p-2 bg-stone-50 rounded">Mekanik Yük: $T_m(s) = (s^2J + sB)\Theta(s)$</li>
+                </ul>
+            </div>
+             <div id="tab-diger" class="tab-content-model space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">Diğer Sistemler</h3>
+                <p>Kitap ayrıca şu sistemlerin temel modelleme prensiplerine de değinir:</p>
+                <ul class="list-disc list-inside space-y-2 text-stone-700">
+                    <li><strong>Aerodinamik:</strong> Uçuş dinamikleri, kaldırma ve sürükleme kuvvetleri, yunuslama (pitch) ve yalpalama (yaw) eksenleri.</li>
+                    <li><strong>Termal Sistemler:</strong> Isı akışı ($q$), termal direnç ($R_{th}$) ve termal kapasitans ($C_{th}$) arasındaki analoji. ($q = C_{th} \cdot d\theta/dt$).</li>
+                    <li><strong>Hidrolik Sistemler:</strong> Akışkan gücü, valfler ve pistonlar arasındaki basınç-akış ilişkileri.</li>
+                </ul>
+            </div>
+
+            <hr class="my-8 border-stone-300">
+
+            <h3 class="text-xl font-semibold text-stone-800 mb-4">Sistem Temsil Yöntemleri</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-bold text-stone-800 mb-2">Blok Diyagramları</h4>
+                    <p class="text-stone-700">Sistemleri görsel olarak birleştirir. Temel kural, kapalı döngü transfer fonksiyonudur (Negatif geri besleme için):</p>
+                    <div class="p-3 bg-stone-100 rounded-md mt-2 font-mono text-sm text-center">
+                        $T(s) = \frac{G(s)}{1 + G(s)H(s)}$
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-bold text-stone-800 mb-2">Sinyal Akış Grafikleri (SFG)</h4>
+                    <p class="text-stone-700">Karmaşık sistemler için kullanılır. **Mason Kazanç Formülü** ile transfer fonksiyonu doğrudan bulunur:</p>
+                    <div class="p-3 bg-stone-100 rounded-md mt-2 font-mono text-sm text-center">
+                        $T(s) = \frac{\sum_{k} P_k \Delta_k}{\Delta}$
+                    </div>
+                    <p class="text-xs text-stone-600 mt-1">($P_k$: k. yol kazancı, $\Delta_k$: k. yol kofaktörü, $\Delta$: grafiğin determinantı)</p>
+                </div>
+            </div>
+        </section>
+        
+        <section id="analiz" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Bölüm 2 & 3: Zaman Alanı Analizi ve Performans</h2>
+            <p class="text-lg text-stone-700 mb-8">
+                Modeli oluşturulan sistemin, özellikle standart bir "basamak" (ani komut) girişine karşı nasıl davrandığını inceleriz.
+            </p>
+
+            <h3 class="text-xl font-semibold text-stone-800 mb-4">İnteraktif 2. Derece Sistem Tepkisi (Bölüm 2)</h3>
+            <p class="text-stone-700 mb-6">
+                Sistemin davranışı büyük ölçüde kutuplarının konumuna, özellikle de **Sönüm Oranı ($\zeta$)** değerine bağlıdır. Farklı sönümleme senaryolarının sistemin hedefe nasıl ulaştığını görmek için düğmelere tıklayın.
+            </p>
+            
+            <div class="flex flex-wrap justify-center gap-3 mb-6">
+                <button id="btnUnderdamped" class="response-btn bg-amber-600 text-white px-5 py-2 rounded-lg shadow-md hover:bg-amber-700 transition duration-300">Az Sönümlü ($\zeta < 1$)</button>
+                <button id="btnCritical" class="response-btn bg-stone-500 text-white px-5 py-2 rounded-lg shadow-md hover:bg-stone-600 transition duration-300">Kritik Sönümlü ($\zeta = 1$)</button>
+                <button id="btnOverdamped" class="response-btn bg-stone-500 text-white px-5 py-2 rounded-lg shadow-md hover:bg-stone-600 transition duration-300">Aşırı Sönümlü ($\zeta > 1$)</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="responseChart"></canvas>
+            </div>
+            <p id="chart-description" class="text-center text-stone-600 italic mt-4">Az Sönümlü: Hedefe hızla ulaşır ancak aşma (overshoot) yapar ve salınır.</p>
+
+            <h3 class="text-xl font-semibold text-stone-800 mt-10 mb-4">Kararlılık ve Performans Metrikleri</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-stone-50 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Routh-Hurwitz Kararlılık Testi (Böl. 2)</h4>
+                     <p class="text-stone-700">Karakteristik denklemin ($1+G(s)H(s)=0$) köklerini çözmeden, sadece katsayılarından bir tablo (Routh Dizisi) oluşturarak sistemin kararlı olup olmadığını belirler. Tablonun ilk sütunundaki işaret değişiklikleri, 's' düzleminin sağ tarafındaki (kararsız) kutupların sayısını verir.</p>
+                </div>
+                <div class="bg-stone-50 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Kalıcı Durum Hatası & Sistem Tipi (Böl. 3)</h4>
+                     <p class="text-stone-700 mb-2">Sistemin bir referansı ne kadar iyi takip ettiğini gösterir. **Sistem Tipi**, $G(s)H(s)$'nin $s=0$'daki kutup (integratör) sayısıdır.</p>
+                     <ul class="list-disc list-inside space-y-1 text-sm text-stone-700">
+                        <li>**Tip 0:** Basamak girişini sabit bir hata ile takip eder.</li>
+                        <li>**Tip 1:** Basamak girişini **sıfır hata** ile, rampa girişini sabit bir hata ile takip eder.</li>
+                        <li>**Tip 2:** Basamak ve rampa girişlerini **sıfır hata** ile takip eder.</li>
+                     </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="tasarim-klasik" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Bölüm 4-7: Klasik Kontrolcü Tasarımı</h2>
+            <p class="text-lg text-stone-700 mb-8">
+                Sistemin doğal performansı yetersizse (yavaş, çok salınımlı veya hatalı), onu iyileştirmek için bir **kontrolcü (kompansatör)** tasarlanır. Klasik kontrol, iki ana grafiksel yönteme dayanır:
+            </p>
+            <div class="border-b border-stone-300 mb-6">
+                <nav class="flex -mb-px space-x-2 sm:space-x-6">
+                    <button id="tabButton-rl" class="tab-button-design-classic text-base sm:text-lg font-medium py-3 border-b-4 active border-amber-600 text-amber-700 px-2 sm:px-4">1. Kök-Yer Eğrisi (Böl. 4-5)</button>
+                    <button id="tabButton-freq" class="tab-button-design-classic text-base sm:text-lg font-medium py-3 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">2. Frekans Tepkisi (Böl. 6-7)</button>
+                </nav>
+            </div>
+
+            <div id="tabContent-rl" class="tab-content-design-classic space-y-4">
+                <h3 class="text-xl font-semibold text-stone-800">Tasarım Yöntemi 1: Kök-Yer Eğrisi (Root Locus)</h3>
+                <p class="text-stone-700 mb-4">Bu yöntem, sistem kazancı ($K$) $0 \to \infty$ değiştikçe kapalı döngü kutuplarının 's' düzleminde izlediği yolları çizer. Amaç, kompansatör (yeni kutup/sıfır) ekleyerek bu yolları (eğrileri) istenen performans bölgesine (örn. daha hızlı ve daha sönümlü) doğru "bükmektir".</p>
+                <ul class="list-disc list-inside space-y-3 text-stone-700">
+                    <li><strong>Analiz (Böl. 4):</strong> Eğrinin çizim kuralları (asimptotlar, ayrılma/birleşme noktaları, $j\omega$ eksenini kesme noktaları) incelenir.</li>
+                    <li><strong>Tasarım (Böl. 5):</strong> İstenen performansa (örn. belirli bir $\zeta$ ve $\omega_n$) ulaşmak için sisteme kompansatörler eklenir:
+                        <ul class="list-disc list-inside ml-6 mt-2 space-y-2 text-sm">
+                            <li><strong>PD veya Lead Kompansatör:</strong> Sisteme bir sıfır ekleyerek eğriyi sola (daha kararlı/hızlı bölgeye) çeker. Geçici tepkiyi (hız, aşma) iyileştirir.</li>
+                            <li><strong>PI veya Lag Kompansatör:</strong> Orijine yakın bir kutup/sıfır çifti ekleyerek kalıcı durum hatasını ($e_{ss}$) iyileştirir (Sistem Tipini artırır).</li>
+                            <li><strong>PID veya Lag-Lead:</strong> Her iki dünyanın da en iyisini (hızlı tepki, sıfır kalıcı hata) sunar.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+
+            <div id="tabContent-freq" class="tab-content-design-classic space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">Tasarım Yöntemi 2: Frekans Tepkisi (Bode & Nyquist)</h3>
+                <p class="text-stone-700 mb-4">Bu yöntem, sistemin farklı frekanslardaki sinüslere verdiği tepkiye (kazanç ve faz kayması) odaklanır.</p>
+                <ul class="list-disc list-inside space-y-3 text-stone-700">
+                    <li><strong>Analiz (Böl. 6):</strong>
+                        <ul class="list-disc list-inside ml-6 mt-2 space-y-2 text-sm">
+                            <li><strong>Bode Diyagramları:</strong> Kazanç ve Fazı frekansın fonksiyonu olarak ayrı ayrı gösteren logaritmik grafiklerdir.</li>
+                            <li><strong>Nyquist Diyagramı:</strong> Frekans tepkisini kutupsal bir grafikte gösterir ve kararlılığı Nyquist Kriteri ile analiz eder.</li>
+                            <li><strong>Kararlılık Marjları:</strong> Sistemin kararsızlığa ne kadar "yakın" olduğunu gösterir: **Kazanç Marjı (GM)** ve **Faz Marjı (PM)**. Yeterli marj, iyi sönümlenmiş bir tepki demektir.</li>
+                        </ul>
+                    </li>
+                    <li><strong>Tasarım (Böl. 7):</strong> Amaç, kompansatör ekleyerek Bode diyagramının şeklini değiştirmek ve yeterli Faz Marjı (PM) ve Kazanç Marjı (GM) elde etmektir.
+                        <ul class="list-disc list-inside ml-6 mt-2 space-y-2 text-sm">
+                            <li><strong>Lead Kompansatör:</strong> Faz Marjını artırır (daha kararlı ve hızlı yapar).</li>
+                            <li><strong>Lag Kompansatör:</strong> Düşük frekans kazancını artırır (kalıcı durum hatasını azaltır) ancak sistemi yavaşlatabilir.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="tasarim-modern" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Bölüm 8-10: Modern Kontrol (Durum-Uzayı)</h2>
+            <p class="text-lg text-stone-700 mb-8">
+                Klasik yöntemler genellikle tek-giriş/tek-çıkışlı (SISO) sistemler için uygundur. Modern kontrol, sistemleri matris denklemleriyle (Durum-Uzayı) ifade eder ve çok-giriş/çok-çıkışlı (MIMO) sistemler için çok daha güçlüdür.
+            </p>
+            <div class="border-b border-stone-300 mb-6">
+                <nav class="flex -mb-px space-x-2 sm:space-x-6">
+                    <button id="tabButton-ss-analiz" class="tab-button-design-modern text-base sm:text-lg font-medium py-3 border-b-4 active border-amber-600 text-amber-700 px-2 sm:px-4">1. Analiz (Böl. 8)</button>
+                    <button id="tabButton-ss-tasarim" class="tab-button-design-modern text-base sm:text-lg font-medium py-3 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">2. Tasarım (Böl. 9)</button>
+                    <button id="tabButton-ss-ileri" class="tab-button-design-modern text-base sm:text-lg font-medium py-3 border-b-4 border-transparent text-stone-500 hover:text-stone-700 px-2 sm:px-4">3. İleri (Böl. 10)</button>
+                </nav>
+            </div>
+
+            <div id="tabContent-ss-analiz" class="tab-content-design-modern space-y-4">
+                <h3 class="text-xl font-semibold text-stone-800">Modern Analiz: Durum-Uzayı Temsili</h3>
+                <p class="text-stone-700 mb-4">Sistemler, 'durum' adı verilen bir iç değişkenler vektörü ($x$) aracılığıyla modellenir:</p>
+                <div class="font-mono text-stone-700 bg-stone-100 p-4 rounded-md">
+                    <p>$\dot{x} = Ax + Bu$  (Durum Denklemi - Sistemin Dinamiği)</p>
+                    <p>$y = Cx + Du$  (Çıkış Denklemi - Sensör Ölçümleri)</p>
+                </div>
+                <ul class="list-disc list-inside space-y-3 text-stone-700 mt-4">
+                    <li><strong>Karakteristik Denklem:</strong> $det(sI - A) = 0$. Bu denklemin kökleri (A matrisinin özdeğerleri), sistemin kapalı döngü kutuplarıdır ve kararlılığı belirler.</li>
+                    <li><strong>Kontrol Edilebilirlik:</strong> $u$ girişiyle sistemin tüm $x$ durumlarını istenen yere sürmek mümkün mü? (Kontrol edilebilirlik matrisinin rankına bakılır).</li>
+                    <li><strong>Gözlenebilirlik:</strong> Sadece $y$ çıkışını ve $u$ girişini bilerek, sistemin tüm iç $x$ durumlarını tahmin etmek mümkün mü? (Gözlenebilirlik matrisinin rankına bakılır).</li>
+                </ul>
+            </div>
+            
+            <div id="tabContent-ss-tasarim" class="tab-content-design-modern space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">Modern Tasarım: Durum Geri Beslemesi</h3>
+                <p class="text-stone-700 mb-4">Eğer sistem kontrol edilebilir ise, kutupları (dinamikleri) tam olarak istediğimiz yere atayabiliriz.</p>
+                <ul class="list-disc list-inside space-y-3 text-stone-700">
+                    <li><strong>Kutup Yerleştirme (Pole Placement):</strong> $u = -Kx$ şeklinde bir durum geri beslemesi tasarlanır. $K$ matrisi, $(A-BK)$ matrisinin özdeğerlerini (kutuplarını) 's' düzleminde istenen (hızlı ve sönümlü) konumlara yerleştirecek şekilde hesaplanır.</li>
+                    <li><strong>Gözlemci (Observer) Tasarımı:</strong> Genellikle tüm $x$ durumları ölçülemez (sensör yoktur). Gözlemci, $u$ ve $y$'yi kullanarak $x$'i tahmin eden ($\hat{x}$) ikinci bir dinamik sistemdir. Tahmin hatasının ($e = x - \hat{x}$) sıfıra hızla yakınsaması için tasarlanır.</li>
+                </ul>
+            </div>
+
+            <div id="tabContent-ss-ileri" class="tab-content-design-modern space-y-4 hidden">
+                <h3 class="text-xl font-semibold text-stone-800">İleri Tasarım Yöntemleri</h3>
+                <p class="text-stone-700 mb-4">Bu yöntemler, performans, efor ve gürültü/belirsizlik arasında en iyi dengeyi kurmayı hedefler.</p>
+                <ul class="list-disc list-inside space-y-3 text-stone-700">
+                    <li><strong>LQR (Linear Quadratic Regulator):</strong> "Optimal" bir $K$ matrisi bulur. Performansı (hatayı en aza indirme) ile kontrol eforunu (harcanan yakıt/enerji) tartan bir maliyet fonksiyonunu ($J$) minimize eder.</li>
+                    <li><strong>Kalman Filtresi:</strong> "Optimal" bir gözlemcidir. Hem sistem dinamiğindeki (örn. rüzgar) hem de sensör ölçümündeki (örn. sensör gürültüsü) gürültüleri hesaba katarak durumları ($x$) en iyi şekilde tahmin eder.</li>
+                    <li><strong>LQG (Linear Quadratic Gaussian):</strong> Bir LQR kontrolcüsünü ve bir Kalman Filtresini birleştiren yapıdır.</li>
+                    <li><strong>Robust (Dirençli) Kontrol ($H_{\infty}$):</strong> Modelimizin tam olarak doğru olmadığı (belirsizlikler olduğu) durumlarda bile sistemin kararlı kalmasını ve belirli bir performansı *garanti eden* gelişmiş bir tasarım yöntemidir.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="dijital" class="mb-16 bg-white p-6 sm:p-8 rounded-2xl shadow-xl scroll-mt-20">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-amber-700 mb-6 border-b-2 border-amber-200 pb-2">Bölüm 11: Dijital Kontrol</h2>
+            <p class="text-lg text-stone-700 mb-8">
+                Modern kontrolcüler analog devreler değil, mikroişlemciler üzerinde çalışan yazılımlardır. Bu bölüm, sürekli ($s$-domeni) tasarımların nasıl dijital (ayrık zamanlı) dünyaya aktarıldığını inceler.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-stone-50 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Örnekleme ve Z-Dönüşümü</h4>
+                     <p class="text-stone-700 mb-2">Sürekli bir sinyal, A/D (Analog-Dijital) dönüştürücü ile belirli aralıklarla (Örnekleme Periyodu, $T_s$) "örneklenir".</p>
+                     <p class="text-stone-700">**Z-Dönüşümü**, Laplace dönüşümünün ($s$) ayrık zamanlı sistemlerdeki karşılığıdır. ($z = e^{sT_s}$). 's' düzleminin sol yarı düzlemi (kararlılık bölgesi), 'z' düzleminde birim çemberin içine haritalanır.</p>
+                </div>
+                <div class="bg-stone-50 p-5 rounded-lg border border-stone-200">
+                    <h4 class="font-bold text-stone-800 mb-2">Dijital Kontrolcü Tasarımı</h4>
+                     <p class="text-stone-700 mb-2">Analog bir kontrolcü $D(s)$ tasarlandıktan sonra, (örn. Tustin veya Bilinear dönüşüm gibi) matematiksel bir yaklaşımla dijital karşılığı olan $D(z)$'ye dönüştürülür.</p>
+                     <p class="text-stone-700">$D(z)$, mikroişlemcide kolayca kodlanabilen bir **fark denklemine** (difference equation) dönüşür.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center p-8 text-stone-500 text-sm border-t border-stone-200 mt-16">
+        "Design of Feedback Control Systems" (4. Baskı) kitabının detaylı analizinden oluşturulmuştur.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const responseChartData = {
+                labels: Array.from({ length: 50 }, (_, i) => (i * 0.2).toFixed(1)),
+                datasets: [
+                    {
+                        label: 'Az Sönümlü (ζ = 0.2)',
+                        data: [0, 0.22, 0.74, 1.3, 1.63, 1.69, 1.54, 1.28, 1.0, 0.79, 0.68, 0.68, 0.77, 0.9, 1.03, 1.11, 1.13, 1.1, 1.04, 0.98, 0.94, 0.92, 0.93, 0.96, 1.0, 1.03, 1.05, 1.05, 1.04, 1.03, 1.01, 1.0, 0.99, 0.98, 0.98, 0.99, 0.99, 1.0, 1.0, 1.01, 1.01, 1.01, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                        borderColor: 'rgb(217, 119, 6)',
+                        backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.1,
+                        fill: false,
+                    },
+                    {
+                        label: 'Hedef',
+                        data: Array(50).fill(1.0),
+                        borderColor: 'rgb(120, 113, 108)',
+                        backgroundColor: 'rgba(120, 113, 108, 0.1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        fill: false,
+                    }
+                ]
+            };
+
+            const dataSets = {
+                underdamped: {
+                    label: 'Az Sönümlü (ζ = 0.2)',
+                    data: [0, 0.22, 0.74, 1.3, 1.63, 1.69, 1.54, 1.28, 1.0, 0.79, 0.68, 0.68, 0.77, 0.9, 1.03, 1.11, 1.13, 1.1, 1.04, 0.98, 0.94, 0.92, 0.93, 0.96, 1.0, 1.03, 1.05, 1.05, 1.04, 1.03, 1.01, 1.0, 0.99, 0.98, 0.98, 0.99, 0.99, 1.0, 1.0, 1.01, 1.01, 1.01, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                    description: 'Az Sönümlü: Hedefe hızla ulaşır ancak aşma (overshoot) yapar ve salınır.'
+                },
+                critical: {
+                    label: 'Kritik Sönümlü (ζ = 1.0)',
+                    data: [0, 0.02, 0.08, 0.18, 0.3, 0.42, 0.53, 0.62, 0.7, 0.76, 0.82, 0.86, 0.89, 0.92, 0.94, 0.95, 0.97, 0.98, 0.98, 0.99, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                    description: 'Kritik Sönümlü: Hedefe aşma yapmadan ulaşan en hızlı tepkidir.'
+                },
+                overdamped: {
+                    label: 'Aşırı Sönümlü (ζ = 2.0)',
+                    data: [0, 0.01, 0.03, 0.06, 0.11, 0.16, 0.22, 0.28, 0.34, 0.4, 0.45, 0.5, 0.55, 0.59, 0.63, 0.67, 0.7, 0.73, 0.76, 0.79, 0.81, 0.83, 0.85, 0.87, 0.88, 0.9, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.96, 0.97, 0.97, 0.98, 0.98, 0.98, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+                    description: 'Aşırı Sönümlü: Hedefe aşma yapmadan, yavaşça yerleşir.'
+                }
+            };
+
+            const ctx = document.getElementById('responseChart').getContext('2d');
+            const responseChart = new Chart(ctx, {
+                type: 'line',
+                data: responseChartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 1.8, title: { display: true, text: 'Sistem Çıktısı' } },
+                        x: { title: { display: true, text: 'Zaman (saniye)' } }
+                    },
+                    plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                }
+            });
+
+            const descElement = document.getElementById('chart-description');
+            const responseButtons = document.querySelectorAll('.response-btn');
+
+            document.getElementById('btnUnderdamped').addEventListener('click', () => {
+                updateChart('underdamped');
+                setActiveButton(document.getElementById('btnUnderdamped'));
+            });
+            document.getElementById('btnCritical').addEventListener('click', () => {
+                updateChart('critical');
+                setActiveButton(document.getElementById('btnCritical'));
+            });
+            document.getElementById('btnOverdamped').addEventListener('click', () => {
+                updateChart('overdamped');
+                setActiveButton(document.getElementById('btnOverdamped'));
+            });
+
+            function updateChart(type) {
+                responseChart.data.datasets[0].data = dataSets[type].data;
+                responseChart.data.datasets[0].label = dataSets[type].label;
+                descElement.textContent = dataSets[type].description;
+                responseChart.update();
+            }
+
+            function setActiveButton(activeBtn) {
+                responseButtons.forEach(btn => {
+                    btn.classList.remove('bg-amber-600'); btn.classList.add('bg-stone-500');
+                });
+                activeBtn.classList.add('bg-amber-600'); activeBtn.classList.remove('bg-stone-500');
+            }
+
+            function setupTabGroup(buttonClass, contentClass) {
+                const tabButtons = document.querySelectorAll(`.${buttonClass}`);
+                const tabContents = document.querySelectorAll(`.${contentClass}`);
+
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const targetId = button.dataset.target;
+                        
+                        tabButtons.forEach(btn => btn.classList.remove('active', 'border-amber-600', 'text-amber-700'));
+                        button.classList.add('active', 'border-amber-600', 'text-amber-700');
+                        
+                        tabContents.forEach(content => {
+                            if (content.id === targetId) {
+                                content.classList.remove('hidden');
+                            } else {
+                                content.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+            }
+
+            setupTabGroup('tab-button-model', 'tab-content-model');
+            setupTabGroup('tab-button-design-classic', 'tab-content-design-classic');
+            setupTabGroup('tab-button-design-modern', 'tab-content-design-modern');
+
+        });
+
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    </script>
+
+</body>
+</html>
